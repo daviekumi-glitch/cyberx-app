@@ -1,0 +1,52 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dependency audit (high and critical)
+        run: npm audit --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for committed secrets
+        run: |
+          set -euo pipefail
+          PATTERNS='sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY=[^ ]|sk_live_|whsec_[A-Za-z0-9]|-----BEGIN (RSA |EC )?PRIVATE KEY-----'
+          if git grep -nIE "$PATTERNS" -- . ':!*.md' ':!*.example' ':!*.yml' ':!*.yaml' ':!.github/*'; then
+            echo "::error::Potential secret material found in the repository."
+            exit 1
+          fi
+          echo "No secret patterns found."
+
+      - name: Service-role key must not appear in client code
+        run: |
+          set -euo pipefail
+          if git grep -nI "SERVICE_ROLE" -- apps/web/src apps/android/lib; then
+            echo "::error::A service-role reference appears in client code."
+            exit 1
+          fi
+          echo "Client bundles are clean."

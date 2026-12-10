@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# builds
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# flutter
+apps/android/.dart_tool/
+apps/android/.flutter-plugins
+apps/android/.flutter-plugins-dependencies
+apps/android/build/
+apps/android/.gradle/
+apps/android/android/.gradle/
+apps/android/android/local.properties
+apps/android/android/key.properties
+apps/android/**/*.iml
+apps/android/.idea/
+
+# supabase
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# tooling
+.DS_Store
+*.log
+.vercel
+.idea/
+.vscode/

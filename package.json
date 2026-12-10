@@ -1,0 +1,25 @@
+{
+  "name": "cyberx-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CyberX public website and Android application",
+  "workspaces": [
+    "apps/web",
+    "packages/api-contracts",
+    "packages/shared-types"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @cyberx/web",
+    "build": "npm run build --workspace @cyberx/web",
+    "start": "npm run start --workspace @cyberx/web",
+    "lint": "npm run lint --workspace @cyberx/web",
+    "typecheck": "npm run typecheck --workspace @cyberx/web",
+    "test": "npm run test --workspace @cyberx/web",
+    "contracts:sync": "node scripts/sync-contracts.mjs",
+    "contracts:check": "node scripts/sync-contracts.mjs --check",
+    "db:test": "scripts/db/run-tests.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
