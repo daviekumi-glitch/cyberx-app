@@ -169,6 +169,70 @@ export const accountDeleteRequestSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+/* ------------------------------------------------------------------ academy */
+
+export const courseLevelSchema = z.enum(["beginner", "intermediate", "advanced"]);
+export const lessonTypeSchema = z.enum(["video", "text", "quiz", "lab"]);
+export const enrollmentStatusSchema = z.enum(["active", "completed", "cancelled"]);
+export const progressStatusSchema = z.enum(["not_started", "in_progress", "completed"]);
+
+export const courseSlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2)
+  .max(80)
+  .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and hyphens only");
+
+/** One row of `public.course_catalog()`. Published courses only. */
+export const courseCatalogItemSchema = z.object({
+  course_id: uuidSchema,
+  slug: courseSlugSchema,
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  level: courseLevelSchema,
+  is_premium: z.boolean(),
+  price_cents: z.number().int().nonnegative(),
+  currency: z.string().length(3),
+  duration_minutes: z.number().int().nullable(),
+  category_name: z.string().nullable(),
+  category_slug: z.string().nullable(),
+  section_count: z.number().int().nonnegative(),
+  lesson_count: z.number().int().nonnegative(),
+  preview_count: z.number().int().nonnegative(),
+  instructor_count: z.number().int().nonnegative(),
+});
+
+export type CourseCatalogItem = z.infer<typeof courseCatalogItemSchema>;
+
+/** One row of `public.course_outline(text)`. Titles only, never lesson bodies. */
+export const courseOutlineRowSchema = z.object({
+  section_id: uuidSchema,
+  section_title: z.string(),
+  section_position: z.number().int(),
+  lesson_id: uuidSchema,
+  lesson_title: z.string(),
+  lesson_position: z.number().int(),
+  lesson_type: lessonTypeSchema,
+  duration_minutes: z.number().int().nullable(),
+  is_preview: z.boolean(),
+  is_locked: z.boolean(),
+});
+
+export type CourseOutlineRow = z.infer<typeof courseOutlineRowSchema>;
+
+export const enrollRequestSchema = z.object({ course_slug: courseSlugSchema }).strict();
+
+export const lessonProgressRequestSchema = z
+  .object({
+    course_slug: courseSlugSchema,
+    lesson_id: uuidSchema,
+    status: progressStatusSchema.default("completed"),
+  })
+  .strict();
+
+export type LessonProgressRequest = z.infer<typeof lessonProgressRequestSchema>;
+
 /* ------------------------------------------------------------------ admin */
 
 export const appRoleSchema = z.enum([

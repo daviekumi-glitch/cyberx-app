@@ -59,6 +59,27 @@ Clients cannot write: `user_roles`, `subscriptions`, `payment_transactions`,
 `payment_webhooks`, `audit_logs`, `moderation_actions`, `lab_attempts`,
 `challenge_submissions`, `notifications` (insert), or any `app_private` table.
 
+## Academy read models
+
+Two Postgres functions expose the catalog without widening row level security:
+
+`public.course_catalog()` returns one row per published course with its category,
+section/lesson/preview counts and duration. Contract: `courseCatalogItemSchema`.
+
+`public.course_outline(p_course_slug text)` returns one row per lesson with section
+and lesson titles, positions, type, duration, `is_preview` and `is_locked`. It never
+returns `content_md`; lesson bodies stay behind `can_view_lesson()`. Contract:
+`courseOutlineRowSchema`.
+
+Both are `security definer` with a pinned `search_path`, restricted to
+`status = 'published' and deleted_at is null`, and granted only to `anon` and
+`authenticated`. `is_locked` is computed per caller, so the same outline is correct
+for a visitor, an enrolled member and staff.
+
+Writes stay on PostgREST with RLS: `course_enrollments` (own row only) and
+`lesson_progress` (own row only). `enrollRequestSchema` and
+`lessonProgressRequestSchema` validate those writes before they reach the database.
+
 ## Adding an endpoint
 
 1. Add the schema to `packages/api-contracts/src/index.ts`.

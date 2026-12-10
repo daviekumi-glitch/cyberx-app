@@ -190,4 +190,22 @@ delete from storage.objects where bucket_id in
 delete from storage.buckets where id in
   ('avatars','community-media','course-thumbnails','course-attachments','message-attachments','resources');
 
+-- Functions created by the migration set. Dropping the tables above does not
+-- remove them, so the public schema is swept explicitly. Without this the
+-- rollback left 19 orphaned functions (has_permission, is_enrolled, ...) behind.
+do $$
+declare
+  fn record;
+begin
+  for fn in
+    select p.oid::regprocedure as signature
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+  loop
+    execute format('drop function if exists %s cascade', fn.signature);
+  end loop;
+end;
+$$;
+
 commit;

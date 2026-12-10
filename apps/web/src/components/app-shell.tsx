@@ -7,6 +7,7 @@ import { signOutAction } from "@/lib/auth/actions";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/academy", label: "Academy" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
 ];

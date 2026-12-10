@@ -40,6 +40,34 @@ query() {
   fi
 }
 
+# Runs one suite and fails the whole script if psql aborts. The old version piped
+# psql into grep, which hid mid-suite errors: a broken assertion looked like a pass.
+run_suite() {
+  local file="$1" label="$2" marker="$3" out
+  if [ -n "${PGHOST:-}" ]; then
+    out=$(psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$file" 2>&1) || {
+      echo "$out" | grep -E "PASS|FAIL|ERROR" || true
+      echo "==> $label FAILED"
+      exit 1
+    }
+  else
+    out=$(su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $file" 2>&1) || {
+      echo "$out" | grep -E "PASS|FAIL|ERROR" || true
+      echo "==> $label FAILED"
+      exit 1
+    }
+  fi
+  echo "$out" | grep -E "PASS|FAIL|SUITE" || true
+
+  # psql exits 0 even when a COPY-less script stops early, so also require the
+  # suite to have reached its final marker. Without this a truncated run looks green.
+  if [ -n "$marker" ] && ! grep -q "$marker" <<<"$out"; then
+    echo "==> $label did not reach '$marker'; treating as failure"
+    exit 1
+  fi
+  echo "==> $label: $(grep -c 'PASS' <<<"$out") assertions passing"
+}
+
 echo "==> recreating database $DB"
 recreate
 
@@ -61,32 +89,10 @@ echo "==> fixtures"
 run_file "$ROOT/scripts/db/fixtures.sql"
 
 echo "==> authorization suite"
-# A failing assertion raises inside psql, so the exit status is the signal. The
-# previous version piped through `grep ... || true`, which turned a failing
-# suite into a green pipeline. Capture the output, surface PASS/FAIL lines, then
-# fail the script unless psql exited 0 *and* the suite printed its end marker.
-suite_out="$ROOT/.rls-suite.out"
-if [ -n "${PGHOST:-}" ]; then
-  set +e
-  psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/scripts/db/test-rls.sql" >"$suite_out" 2>&1
-  suite_status=$?
-  set -e
-else
-  set +e
-  su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $ROOT/scripts/db/test-rls.sql" >"$suite_out" 2>&1
-  suite_status=$?
-  set -e
-fi
+run_suite "$ROOT/scripts/db/test-rls.sql" "authorization suite" "RLS SUITE COMPLETE"
 
-grep -E "PASS:|FAIL:|SUITE" "$suite_out" || true
-
-if [ "$suite_status" -ne 0 ] || ! grep -q "RLS SUITE COMPLETE" "$suite_out"; then
-  echo "==> AUTHORIZATION SUITE FAILED (psql exit $suite_status)"
-  rm -f "$suite_out"
-  exit 1
-fi
-echo "==> authorization suite: $(grep -c 'PASS:' "$suite_out") assertions passing"
-rm -f "$suite_out"
+echo "==> academy suite"
+run_suite "$ROOT/scripts/db/test-academy.sql" "academy suite" "ACADEMY SUITE COMPLETE"
 
 echo "==> policies installed: $(query "select count(*) from pg_policies where schemaname='public'")"
 echo "==> tables: $(query "select count(*) from pg_tables where schemaname='public'")"

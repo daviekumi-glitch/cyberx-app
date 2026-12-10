@@ -27,7 +27,7 @@ The foundation is implemented and verified:
 - 54 tables, 118 RLS policies, triggers, functions, pgvector, storage buckets, realtime.
 - Authentication, RBAC, staff MFA, audit trail, rate limiting.
 - 7 Edge Functions with permission checks and contract validation.
-- Website: 15 routes, 21 tests, production build clean.
+- Website: 16 routes (including the academy catalogue and lesson viewer), 29 tests, production build clean.
 - Staff console: 11 routes, 22 tests, production build clean, every protected route
   redirects an unauthenticated request at the middleware.
 - Android: 14 tests, analyzer clean, debug APK build.
@@ -56,7 +56,7 @@ npm run lint && npm run typecheck && npm test          # web + admin
 npm run build                                          # both Next.js apps
 cd apps/android && flutter analyze && flutter test
 cd supabase/functions && deno test --allow-env --allow-net tests/
-scripts/db/run-tests.sh                                # 52 RLS assertions + rollback
+scripts/db/run-tests.sh                                # 66 assertions + rollback
 ```
 
 ## Documentation

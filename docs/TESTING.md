@@ -4,7 +4,7 @@
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Web unit and component tests | `npm test --workspace @cyberx/web` | 21 passing |
+| Web unit and component tests | `npm test --workspace @cyberx/web` | 29 passing |
 | Web type check | `npm run typecheck --workspace @cyberx/web` | clean |
 | Web lint | `npm run lint --workspace @cyberx/web` | clean |
 | Web production build | `npm run build --workspace @cyberx/web` | 15 routes |
@@ -15,6 +15,7 @@
 | Edge Function type check | `deno check <function>/index.ts` | clean for all 7 |
 | Database migrations | `scripts/db/run-tests.sh` | apply cleanly on Postgres 15 |
 | RLS and authorization | `scripts/db/run-tests.sh` | 52 assertions passing, 118 policies |
+| Academy read models | `scripts/db/run-tests.sh` | 14 assertions passing |
 | Dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities |
 | Migration rollback | `psql -f supabase/rollback/0001_drop_foundation.sql` | 0 tables, 0 enum types left |
 | Staff console tests | `npm test --workspace @cyberx/admin` | 22 passing |

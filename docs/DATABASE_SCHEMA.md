@@ -24,6 +24,10 @@ in filename order.
 Progress is recalculated by trigger from completed lessons, so the stored percentage
 cannot drift from reality.
 
+Two read models sit on top of these tables: `course_catalog()` for the public catalog
+and `course_outline(slug)` for a course structure that is visible before enrolment.
+They return titles and structure only, never lesson bodies.
+
 ## Community
 
 `groups`, `group_members`, `group_channels`, `posts`, `post_media`, `post_reactions`,

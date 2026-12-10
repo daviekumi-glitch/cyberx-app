@@ -53,7 +53,7 @@ previously wrong here and are fixed:
 Members could previously write server-owned `profiles` columns through a blanket table
 grant. That allowed forging `created_at` and, more seriously, clearing `deleted_at` on a
 deleted account, which the account-deletion function relies on to keep the account
-deactivated. `20261210100000_harden_client_writes.sql` replaces the grant with a
+deactivated. `20261210101000_harden_client_writes.sql` replaces the grant with a
 column-level grant and adds a trigger that refuses owner-initiated reactivation. Covered
 by four assertions in `scripts/db/test-rls.sql`.
 
