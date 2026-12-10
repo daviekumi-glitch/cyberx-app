@@ -90,7 +90,7 @@ export async function middleware(request: NextRequest) {
 
   // The page-level check still runs; this only keeps obvious non-staff traffic
   // out early. A token without a staff claim is refused, never merely hidden.
-  if (!tokenHasStaffRole(token) && !(await hasStaffRow(supabase))) {
+  if (!tokenHasStaffRole(token) && !(await hasStaffRow(supabase, user.id))) {
     const url = request.nextUrl.clone();
     url.pathname = "/access-denied";
     url.search = "?reason=not_staff";
@@ -109,8 +109,15 @@ export async function middleware(request: NextRequest) {
 }
 
 /** Fallback when the JWT has no role claim: confirm the staff role in the database. */
-async function hasStaffRow(supabase: ReturnType<typeof createServerClient>): Promise<boolean> {
-  const { data } = await supabase.from("user_roles").select("roles!inner(is_staff)").limit(20);
+async function hasStaffRow(
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("user_roles")
+    .select("roles!inner(is_staff)")
+    .eq("user_id", userId)
+    .limit(20);
   for (const row of (data ?? []) as { roles: { is_staff?: boolean } | { is_staff?: boolean }[] }[]) {
     const roles = Array.isArray(row.roles) ? row.roles : [row.roles];
     if (roles.some((role) => role.is_staff === true)) return true;
