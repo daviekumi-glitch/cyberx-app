@@ -14,7 +14,8 @@
 ## Repository layout
 
 ```
-apps/web          Next.js website
+apps/web          Next.js public website      (:3000)
+apps/admin        Next.js staff console       (:3001)
 apps/android      Flutter Android app
 packages/         api-contracts, shared-types, documentation
 supabase/         migrations, functions, templates, seed.sql, rollback
@@ -25,10 +26,11 @@ docs/             this documentation
 ## Install and run
 
 ```bash
-npm install                       # web + packages
-npm run dev                       # website on :3000
-npm run build                     # production build
-npm run lint && npm run typecheck && npm test
+npm install                       # installs web, admin and packages
+npm run dev:web                   # website on :3000
+npm run dev:admin                 # staff console on :3001
+npm run build                     # production build, web then admin
+npm run lint && npm run typecheck && npm test    # both apps
 
 cd apps/android
 flutter pub get

@@ -60,7 +60,7 @@ flutter run \
 
 Without the defines the app shows a configuration error screen by design.
 
-## Admin (`cyberx-admin`)
+## Staff console (`apps/admin`)
 
 ```bash
 cp .env.example .env.local

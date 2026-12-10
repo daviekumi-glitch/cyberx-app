@@ -32,8 +32,13 @@ inverse script for the change in the same pull request.
 
 ## Admin (separate host)
 
-- Deploy `cyberx-admin` independently, for example `admin.cyberx.example`.
-- Build command: `npm run build`; start: `npm run start`.
+- `apps/admin` deploys independently of the website, for example to `admin.cyberx.example`.
+  Create a second Vercel project on the same repository:
+  - Root directory: repository root.
+  - Build command: `npm run build:admin`; start: `npm run start --workspace @cyberx/admin`.
+  - Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+    `NEXT_PUBLIC_SITE_URL`.
+  - Never set a service-role key here.
 - Protect the host with an allow-list or SSO if your infrastructure supports it; the app
   already requires staff + MFA.
 - Add the admin origin to `ALLOWED_ORIGINS` so Edge Functions accept its calls.
@@ -52,10 +57,9 @@ the AAB to the internal track, promote to closed testing, then production.
 
 ## GitHub Actions
 
-The workflow files are committed under `ci/github-workflows/` because the GitHub
-connection that created this repository lacks the `workflow` scope. Move them to
-`.github/workflows/` with a suitably scoped token to activate them; `ci/README.md` has
-the exact commands.
+The workflows live in `.github/workflows/` and run on push and pull request. Deploy
+workflows are `workflow_dispatch` only and require an approval-gated environment; no
+pipeline deploys to production automatically.
 
 | Workflow | Repository | Trigger | Does |
 | --- | --- | --- | --- |
@@ -64,8 +68,7 @@ the exact commands.
 | `backend-ci.yml` | cyberx-app | push, PR | migrations + 48 RLS assertions on Postgres 15 + pgvector, Deno function tests |
 | `security.yml` | cyberx-app | push, PR, weekly | dependency audit, secret scan, client-bundle key check |
 | `deploy.yml` | cyberx-app | manual, environment-gated | staging or production deploy |
-| `ci.yml` | cyberx-admin | push, PR | install, lint, typecheck, test, build, contract check |
-| `deploy.yml` | cyberx-admin | manual, environment-gated | staging or production deploy |
+| `web-ci.yml` | both Next.js apps | push, PR | install, contract check, lint, typecheck, test, two production builds |
 
 Nothing deploys to production automatically. The `production` environment requires a
 reviewer approval configured in GitHub.

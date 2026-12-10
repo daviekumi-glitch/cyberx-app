@@ -43,3 +43,7 @@ supabase/.env
 
 # authorization suite transcript
 .rls-suite.out
+
+# Next.js builds
+apps/admin/.next/
+apps/web/.next/

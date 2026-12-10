@@ -11,7 +11,8 @@
 - [x] Shared design system with dark and light themes
 - [x] Website: landing, auth flows, onboarding, dashboard, profile, settings, error states
 - [x] Android: splash, auth, onboarding, shell, dashboard, profile, settings
-- [x] Admin: staff login, MFA enroll/challenge, overview, users, audit, placeholders
+- [x] Staff console (`apps/admin`): login, TOTP enroll/challenge, overview, working user
+      search and role management, readable audit log, labelled placeholders
 - [x] CI for both repositories, security checks, migration and RLS tests
 - [x] Documentation set
 
@@ -20,7 +21,7 @@
 - Course catalogue and detail pages on web and Android
 - Lesson player with video provider integration
 - Enrollment and progress sync across devices
-- Instructor authoring console (admin)
+- Instructor authoring screens in the staff console
 
 ## Phase 3: Community and messaging
 

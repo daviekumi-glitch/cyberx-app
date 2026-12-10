@@ -6,7 +6,7 @@
 It is copied into:
 
 - `supabase/functions/_shared/contracts.ts` (edge runtime, `npm:zod` specifier)
-- `cyberx-admin/lib/contracts/index.ts` (admin app)
+- `apps/admin` imports `@cyberx/api-contracts` directly (no copy to drift)
 
 `node scripts/sync-contracts.mjs --check` fails CI when a copy drifts.
 
