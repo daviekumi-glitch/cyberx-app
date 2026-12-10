@@ -61,11 +61,32 @@ echo "==> fixtures"
 run_file "$ROOT/scripts/db/fixtures.sql"
 
 echo "==> authorization suite"
+# A failing assertion raises inside psql, so the exit status is the signal. The
+# previous version piped through `grep ... || true`, which turned a failing
+# suite into a green pipeline. Capture the output, surface PASS/FAIL lines, then
+# fail the script unless psql exited 0 *and* the suite printed its end marker.
+suite_out="$ROOT/.rls-suite.out"
 if [ -n "${PGHOST:-}" ]; then
-  psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/scripts/db/test-rls.sql" 2>&1 | grep -E "PASS|FAIL|SUITE" || true
+  set +e
+  psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/scripts/db/test-rls.sql" >"$suite_out" 2>&1
+  suite_status=$?
+  set -e
 else
-  su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $ROOT/scripts/db/test-rls.sql" 2>&1 | grep -E "PASS|FAIL|SUITE" || true
+  set +e
+  su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $ROOT/scripts/db/test-rls.sql" >"$suite_out" 2>&1
+  suite_status=$?
+  set -e
 fi
+
+grep -E "PASS:|FAIL:|SUITE" "$suite_out" || true
+
+if [ "$suite_status" -ne 0 ] || ! grep -q "RLS SUITE COMPLETE" "$suite_out"; then
+  echo "==> AUTHORIZATION SUITE FAILED (psql exit $suite_status)"
+  rm -f "$suite_out"
+  exit 1
+fi
+echo "==> authorization suite: $(grep -c 'PASS:' "$suite_out") assertions passing"
+rm -f "$suite_out"
 
 echo "==> policies installed: $(query "select count(*) from pg_policies where schemaname='public'")"
 echo "==> tables: $(query "select count(*) from pg_tables where schemaname='public'")"

@@ -21,5 +21,11 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "postcss": "8.5.34",
+    "tinypool": "2.1.2",
+    "@vitest/mocker": "4.1.12",
+    "vitest": "4.1.12"
   }
 }

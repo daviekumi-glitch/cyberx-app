@@ -40,3 +40,6 @@ supabase/.env
 .vercel
 .idea/
 .vscode/
+
+# authorization suite transcript
+.rls-suite.out
