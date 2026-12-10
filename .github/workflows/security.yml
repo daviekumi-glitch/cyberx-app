@@ -46,7 +46,7 @@ jobs:
       - name: Service-role key must not appear in client code
         run: |
           set -euo pipefail
-          if git grep -nI "SERVICE_ROLE" -- apps/web/src apps/android/lib; then
+          if git grep -nI "SERVICE_ROLE" -- apps/web/src apps/admin/src apps/android/lib; then
             echo "::error::A service-role reference appears in client code."
             exit 1
           fi

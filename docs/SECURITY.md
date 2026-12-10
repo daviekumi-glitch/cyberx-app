@@ -21,7 +21,41 @@
 | Audit log | Append-only trigger, no client INSERT/UPDATE/DELETE, readable with `audit.read` |
 | Storage | Path-scoped policies; private buckets; size and MIME limits per bucket |
 | Staff operations | `requireStaffMfa` (aal2) plus permission check plus audit entry |
+| Profile self-writes | Column-level grants: members may not write `created_at`, `updated_at` or `deleted_at` |
+| Account deletion | `deleted_at` is one-way for the owner; a trigger blocks self-reactivation |
 | AI usage | Feature flag, entitlement check, and a Postgres-backed rate limit |
+
+## Staff console: defence in depth
+
+The staff console (`apps/admin`) does not rely on a single check:
+
+1. Edge middleware refuses anonymous sessions and tokens without a staff role claim.
+2. The page guard re-reads the role from Postgres and requires the exact permission,
+   failing closed if roles cannot be read.
+3. Edge Functions re-check staff status, `aal2` and permission, and reject escalation.
+4. RLS still governs every row the console can read.
+
+Staff roles can only be changed by a super administrator, checked in `admin-users`.
+Navigation is filtered for clarity only; deleting the filter does not grant access.
+
+## Dependency and pipeline integrity
+
+`npm audit` runs in CI at `--audit-level=high` and is currently clean. Two things were
+previously wrong here and are fixed:
+
+- The authorization suite piped `psql` through `grep ... || true`, so a failing
+  assertion still produced a green pipeline. It now requires exit status 0 and the
+  suite's end marker.
+- Workflows were parked outside `.github/workflows/`; they now run.
+
+## Self-service write surface (fixed)
+
+Members could previously write server-owned `profiles` columns through a blanket table
+grant. That allowed forging `created_at` and, more seriously, clearing `deleted_at` on a
+deleted account, which the account-deletion function relies on to keep the account
+deactivated. `20261210101000_harden_client_writes.sql` replaces the grant with a
+column-level grant and adds a trigger that refuses owner-initiated reactivation. Covered
+by four assertions in `scripts/db/test-rls.sql`.
 
 ## Rate limiting
 

@@ -5,21 +5,32 @@
   "description": "CyberX public website and Android application",
   "workspaces": [
     "apps/web",
+    "apps/admin",
     "packages/api-contracts",
     "packages/shared-types"
   ],
   "scripts": {
     "dev": "npm run dev --workspace @cyberx/web",
-    "build": "npm run build --workspace @cyberx/web",
+    "dev:web": "npm run dev --workspace @cyberx/web",
+    "dev:admin": "npm run dev --workspace @cyberx/admin",
+    "build": "npm run build --workspace @cyberx/web && npm run build --workspace @cyberx/admin",
     "start": "npm run start --workspace @cyberx/web",
-    "lint": "npm run lint --workspace @cyberx/web",
-    "typecheck": "npm run typecheck --workspace @cyberx/web",
-    "test": "npm run test --workspace @cyberx/web",
+    "lint": "npm run lint --workspace @cyberx/web && npm run lint --workspace @cyberx/admin",
+    "typecheck": "npm run typecheck --workspace @cyberx/web && npm run typecheck --workspace @cyberx/admin",
+    "test": "npm run test --workspace @cyberx/web && npm run test --workspace @cyberx/admin",
     "contracts:sync": "node scripts/sync-contracts.mjs",
     "contracts:check": "node scripts/sync-contracts.mjs --check",
-    "db:test": "scripts/db/run-tests.sh"
+    "db:test": "scripts/db/run-tests.sh",
+    "build:web": "npm run build --workspace @cyberx/web",
+    "build:admin": "npm run build --workspace @cyberx/admin"
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "postcss": "8.5.34",
+    "tinypool": "2.1.2",
+    "@vitest/mocker": "4.1.12",
+    "vitest": "4.1.12"
   }
 }

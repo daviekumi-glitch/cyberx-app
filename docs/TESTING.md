@@ -4,7 +4,7 @@
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Web unit and component tests | `npm test --workspace @cyberx/web` | 21 passing |
+| Web unit and component tests | `npm test --workspace @cyberx/web` | 29 passing |
 | Web type check | `npm run typecheck --workspace @cyberx/web` | clean |
 | Web lint | `npm run lint --workspace @cyberx/web` | clean |
 | Web production build | `npm run build --workspace @cyberx/web` | 15 routes |
@@ -14,10 +14,13 @@
 | Edge Function tests | `cd supabase/functions && deno test --allow-env --allow-net tests/` | 21 passing |
 | Edge Function type check | `deno check <function>/index.ts` | clean for all 7 |
 | Database migrations | `scripts/db/run-tests.sh` | apply cleanly on Postgres 15 |
-| RLS and authorization | `scripts/db/run-tests.sh` | 48 assertions passing, 118 policies |
+| RLS and authorization | `scripts/db/run-tests.sh` | 52 assertions passing, 118 policies |
+| Academy read models | `scripts/db/run-tests.sh` | 14 assertions passing |
+| Dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities |
 | Migration rollback | `psql -f supabase/rollback/0001_drop_foundation.sql` | 0 tables, 0 enum types left |
-| Admin tests | `cd cyberx-admin && npm test` | 18 passing |
-| Admin build | `cd cyberx-admin && npm run build` | 11 routes |
+| Staff console tests | `npm test --workspace @cyberx/admin` | 22 passing |
+| Staff console build | `npm run build --workspace @cyberx/admin` | 11 routes |
+| Staff console guard | served build + `curl` on every route | all protected routes 307 to /login |
 
 ## What the authorization suite proves
 

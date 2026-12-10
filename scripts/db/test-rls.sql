@@ -10,6 +10,17 @@ end;
 $$;
 grant execute on function tests.act_as(uuid) to authenticated, anon, service_role;
 
+-- Clears the simulated JWT so maintenance steps below run with no end-user
+-- identity, the way the service role does.
+create or replace function tests.reset_claims()
+returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', 'anon', false);
+end;
+$$;
+grant execute on function tests.reset_claims() to authenticated, anon, service_role;
+
 -- ---------------------------------------------------------------- schema coverage
 select tests.expect('every public table has RLS enabled',
   not exists (
@@ -119,18 +130,22 @@ select tests.expect('member cannot write challenge submissions',
   not has_table_privilege('authenticated', 'public.challenge_submissions', 'INSERT'));
 
 insert into public.post_reactions (post_id, user_id, reaction)
-values ('ffffffff-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'like');
+values ('ffffffff-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'like')
+on conflict (post_id, user_id) do update set reaction = excluded.reaction;
 select tests.expect('reaction counter is maintained', (
   select reaction_count from public.posts where id = 'ffffffff-0000-4000-8000-000000000001') = 1);
 
 insert into public.lesson_progress (enrollment_id, lesson_id, user_id, status)
 values ('dddddddd-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000002',
-        '22222222-2222-4222-8222-222222222222', 'completed');
+        '22222222-2222-4222-8222-222222222222', 'completed')
+on conflict (enrollment_id, lesson_id) do update set status = excluded.status;
 select tests.expect('course progress recalculates', (
   select progress_percent from public.course_enrollments where id = 'dddddddd-0000-4000-8000-000000000001') = 50);
 
 do $$
 begin
+  delete from storage.objects
+   where bucket_id = 'avatars' and name = '22222222-2222-4222-8222-222222222222/me.png';
   insert into storage.objects (bucket_id, name, owner)
   values ('avatars', '22222222-2222-4222-8222-222222222222/me.png', auth.uid());
   perform tests.expect('member uploads into own avatar folder', true);
@@ -200,6 +215,56 @@ exception when others then
   perform tests.expect('last super administrator is protected', true);
 end $$;
 
+-- ---------------------------------------------------------------- self-service write surface
+-- Regression tests for the hardening migration. These failed before
+-- 20261210101000_harden_client_writes.sql.
+set role authenticated;
+select tests.act_as('22222222-2222-4222-8222-222222222222');
+
+do $$
+begin
+  update public.profiles set created_at = '2000-01-01' where id = auth.uid();
+  perform tests.expect('member cannot backdate their account', false);
+exception when others then
+  perform tests.expect('member cannot backdate their account', true);
+end $$;
+
+do $$
+begin
+  update public.profiles set deleted_at = '2020-01-01' where id = auth.uid();
+  perform tests.expect('member cannot set their own deletion marker', false);
+exception when others then
+  perform tests.expect('member cannot set their own deletion marker', true);
+end $$;
+
+-- The account function sets deleted_at through the service role. From then on the
+-- owner must not be able to clear it, or a deleted account could be revived.
+-- The suite is re-runnable, so fixtures are restored immediately afterwards.
+update public.profiles set onboarding_completed = true where id = auth.uid();
+select tests.expect('member can still update their editable profile columns', exists (
+  select 1 from public.profiles
+  where id = '22222222-2222-4222-8222-222222222222' and onboarding_completed));
+update public.profiles set onboarding_completed = false where id = auth.uid();
+
+reset role;
+select tests.reset_claims();
+update public.profiles set deleted_at = now() where id = '33333333-3333-4333-8333-333333333333';
+
+set role authenticated;
+select tests.act_as('33333333-3333-4333-8333-333333333333');
+do $$
+begin
+  update public.profiles set deleted_at = null where id = auth.uid();
+  perform tests.expect('a deactivated account cannot clear its own deleted_at', false);
+exception when others then
+  perform tests.expect('a deactivated account cannot clear its own deleted_at', true);
+end $$;
+
+reset role;
+select tests.reset_claims();
+-- Restore the fixture so the suite stays re-runnable against the same database.
+update public.profiles set deleted_at = null where id = '33333333-3333-4333-8333-333333333333';
+
 -- ---------------------------------------------------------------- anon
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
@@ -210,4 +275,17 @@ select tests.expect('anon cannot read messages', (select count(*) from public.me
 select tests.expect('anon reads active plans', (select count(*) from public.plans) >= 3);
 
 reset role;
+select tests.reset_claims();
+
+-- Leave the fixtures as we found them so the suite can be re-run against the same
+-- database (CI does exactly that when a job is retried).
+delete from public.post_reactions
+ where post_id = 'ffffffff-0000-4000-8000-000000000001'
+   and user_id = '22222222-2222-4222-8222-222222222222';
+delete from public.lesson_progress
+ where enrollment_id = 'dddddddd-0000-4000-8000-000000000001'
+   and lesson_id = 'cccccccc-0000-4000-8000-000000000002';
+delete from storage.objects
+ where bucket_id = 'avatars' and name = '22222222-2222-4222-8222-222222222222/me.png';
+
 select 'RLS SUITE COMPLETE' as result;

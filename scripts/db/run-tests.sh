@@ -43,7 +43,7 @@ query() {
 # Runs one suite and fails the whole script if psql aborts. The old version piped
 # psql into grep, which hid mid-suite errors: a broken assertion looked like a pass.
 run_suite() {
-  local file="$1" label="$2" out
+  local file="$1" label="$2" marker="$3" out
   if [ -n "${PGHOST:-}" ]; then
     out=$(psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$file" 2>&1) || {
       echo "$out" | grep -E "PASS|FAIL|ERROR" || true
@@ -58,6 +58,14 @@ run_suite() {
     }
   fi
   echo "$out" | grep -E "PASS|FAIL|SUITE" || true
+
+  # psql exits 0 even when a COPY-less script stops early, so also require the
+  # suite to have reached its final marker. Without this a truncated run looks green.
+  if [ -n "$marker" ] && ! grep -q "$marker" <<<"$out"; then
+    echo "==> $label did not reach '$marker'; treating as failure"
+    exit 1
+  fi
+  echo "==> $label: $(grep -c 'PASS' <<<"$out") assertions passing"
 }
 
 echo "==> recreating database $DB"
@@ -81,10 +89,10 @@ echo "==> fixtures"
 run_file "$ROOT/scripts/db/fixtures.sql"
 
 echo "==> authorization suite"
-run_suite "$ROOT/scripts/db/test-rls.sql" "authorization suite"
+run_suite "$ROOT/scripts/db/test-rls.sql" "authorization suite" "RLS SUITE COMPLETE"
 
 echo "==> academy suite"
-run_suite "$ROOT/scripts/db/test-academy.sql" "academy suite"
+run_suite "$ROOT/scripts/db/test-academy.sql" "academy suite" "ACADEMY SUITE COMPLETE"
 
 echo "==> policies installed: $(query "select count(*) from pg_policies where schemaname='public'")"
 echo "==> tables: $(query "select count(*) from pg_tables where schemaname='public'")"

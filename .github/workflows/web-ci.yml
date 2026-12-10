@@ -1,10 +1,11 @@
-name: Web CI
+name: Web and Admin CI
 
 on:
   push:
     branches: [main]
     paths:
       - "apps/web/**"
+      - "apps/admin/**"
       - "packages/**"
       - "scripts/sync-contracts.mjs"
       - "package.json"
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - "apps/web/**"
+      - "apps/admin/**"
       - "packages/**"
       - "package.json"
       - "package-lock.json"
@@ -27,7 +29,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-000000000000000000
@@ -46,14 +48,17 @@ jobs:
       - name: Contracts are in sync
         run: npm run contracts:check
 
-      - name: Lint
+      - name: Lint (web and admin)
         run: npm run lint
 
-      - name: Type check
+      - name: Type check (web and admin)
         run: npm run typecheck
 
-      - name: Unit and component tests
+      - name: Unit and component tests (web and admin)
         run: npm test
 
-      - name: Production build
-        run: npm run build
+      - name: Production build (web)
+        run: npm run build:web
+
+      - name: Production build (admin console)
+        run: npm run build:admin
