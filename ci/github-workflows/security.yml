@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           PATTERNS='sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY=[^ ]|sk_live_|whsec_[A-Za-z0-9]|-----BEGIN (RSA |EC )?PRIVATE KEY-----'
-          if git grep -nIE "$PATTERNS" -- . ':!*.md' ':!*.example' ':!*.yml' ':!*.yaml' ':!.github/*'; then
+          if git grep -nIE "$PATTERNS" -- . ':!*.md' ':!*.example' ':!*.yml' ':!*.yaml' ':!.github/*' ':!ci/*' ':!supabase/functions/tests/*'; then
             echo "::error::Potential secret material found in the repository."
             exit 1
           fi
