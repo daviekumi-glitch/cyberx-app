@@ -10,7 +10,7 @@
 | Web production build | `npm run build --workspace @cyberx/web` | 15 routes |
 | Flutter analyzer | `cd apps/android && flutter analyze` | clean |
 | Flutter tests | `cd apps/android && flutter test` | 14 passing |
-| Android debug APK | `flutter build apk --debug` | see CI |
+| Android debug APK | `flutter build apk --debug` | built: `app-debug.apk` (174 MB, debug) |
 | Edge Function tests | `cd supabase/functions && deno test --allow-env --allow-net tests/` | 21 passing |
 | Edge Function type check | `deno check <function>/index.ts` | clean for all 7 |
 | Database migrations | `scripts/db/run-tests.sh` | apply cleanly on Postgres 15 |

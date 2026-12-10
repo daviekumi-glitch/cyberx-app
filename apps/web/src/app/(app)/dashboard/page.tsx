@@ -22,7 +22,7 @@ export default async function DashboardPage() {
 
   if (profile && !profile.onboarding_completed) redirect("/onboarding");
 
-  const [{ data: enrollments }, { data: unread }, { data: recentNotifications }] = await Promise.all([
+  const [{ data: enrollments }, { count: unreadCount }, { data: recentNotifications }] = await Promise.all([
     supabase
       .from("course_enrollments")
       .select("id, progress_percent, status, enrolled_at, courses!inner(title, slug)")
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader>
             <CardDescription>Unread notifications</CardDescription>
-            <CardTitle className="text-2xl">{unread?.length ?? 0}</CardTitle>
+            <CardTitle className="text-2xl">{unreadCount ?? 0}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-content-muted">In-app notifications only.</p>

@@ -137,8 +137,21 @@ export const settingsUpdateSchema = z
   })
   .strict();
 
+export const settingsSchema = z.object({
+  theme: z.enum(["dark", "light", "system"]),
+  language: z.string(),
+  reduce_motion: z.boolean(),
+  email_notifications: z.boolean(),
+  push_notifications: z.boolean(),
+  marketing_emails: z.boolean(),
+  notification_digest: z.enum(["off", "daily", "weekly"]),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
 export const meResponseSchema = z.object({
   profile: profileSchema,
+  settings: settingsSchema.nullable(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
   is_staff: z.boolean(),

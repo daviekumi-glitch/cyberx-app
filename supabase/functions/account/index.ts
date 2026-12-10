@@ -1,6 +1,6 @@
 import { errorResponse, jsonResponse, methodNotAllowed, preflight, requestId } from "../_shared/http.ts";
 import { readEnv } from "../_shared/env.ts";
-import { authenticate } from "../_shared/auth.ts";
+import { authenticate, bearerToken } from "../_shared/auth.ts";
 import { createServiceClient } from "../_shared/supabase.ts";
 import { accountDeleteRequestSchema } from "../_shared/contracts.ts";
 import { parseJson } from "../_shared/validate.ts";
@@ -50,9 +50,13 @@ Deno.serve(async (req) => {
 
     await admin.from("user_devices").update({ revoked_at: now }).eq("user_id", ctx.userId);
 
-    const { error: signOutError } = await admin.auth.admin.signOut(ctx.userId, "global");
-    if (signOutError) {
-      console.error(JSON.stringify({ level: "warn", message: "global sign out failed", error: signOutError.message }));
+    // Global scope revokes every refresh token for this user.
+    const token = bearerToken(req);
+    if (token) {
+      const { error: signOutError } = await admin.auth.admin.signOut(token, "global");
+      if (signOutError) {
+        console.error(JSON.stringify({ level: "warn", message: "global sign out failed", error: signOutError.message }));
+      }
     }
 
     await recordAudit(admin, ctx, {
