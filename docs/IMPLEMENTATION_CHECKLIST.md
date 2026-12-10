@@ -1,0 +1,84 @@
+# Implementation checklist
+
+Tracks the foundation against the definition of done. Every line below was verified in
+this session unless it is explicitly marked otherwise.
+
+Legend: **Done** verified here · **Blocked** needs a human or an external credential ·
+**Not started** deliberately deferred.
+
+## Repository and application topology
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| One repository, three applications, one shared backend | Done | `apps/web`, `apps/admin`, `apps/android`, `supabase/` |
+| Public website exists | Done | 16 routes, production build clean |
+| Staff console exists as its own deployment | Done | `apps/admin`, 11 routes, port 3001, separate build target |
+| Android application exists | Done (review only) | `apps/android`, 14 tests unchanged; no Flutter toolchain here |
+| All three use the same Supabase project | Done | one `NEXT_PUBLIC_SUPABASE_URL`; no second project referenced |
+| Independent deployment for the console | Done | `npm run build:admin`; separate Vercel project instructions in `docs/DEPLOYMENT.md` |
+
+## Backend
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Migrations apply cleanly | Done | 15 migrations on PostgreSQL 16 + pgvector |
+| Schema matches the plan | Done | 54 tables, UUID keys, timestamps, constraints |
+| RLS on every exposed table | Done | assertion + 118 policies installed |
+| RLS tested across roles | Done | 52 authorization assertions |
+| Academy read models | Done | 14 academy assertions |
+| Rollback works | Done | 0 tables, 0 enums after rollback |
+| Rate limiting | Done | `public.consume_rate_limit`, service-role only |
+| Edge Functions typecheck and test | Done | 7 functions, 21 tests |
+| Migrations applied to a hosted project | **Blocked** | no CyberX Supabase project exists for this account |
+| Edge Functions deployed | **Blocked** | depends on the project |
+
+## Authentication and authorization
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Email register, verify, login, logout, recovery, reset | Done (code) | server actions + `/auth/callback`; needs a project to exercise end to end |
+| Profile creation and updates | Done | signup trigger; verified against real Postgres |
+| Seven roles and RBAC | Done | `roles`, `permissions`, `role_permissions`, `user_roles` |
+| Server-side authorization on every privileged path | Done | Edge Functions + RLS + console guards |
+| Staff MFA enforced | Done | `requireStaffMfa` (AAL2) and the console's `/mfa` gate |
+| Privilege escalation blocked | Done | staff roles only changeable by a super administrator; member cannot self-assign |
+| Client cannot write server-owned profile columns | Done | fixed this session; 4 assertions |
+
+## Applications
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Website builds and tests | Done | 29 tests, lint, typecheck, build |
+| Staff console builds and tests | Done | 22 tests, lint, typecheck, build, live redirect check |
+| Android builds and tests | **Not verified** | Flutter is not installed in this environment |
+| Shared design system | Done | identical token set in `apps/web` and `apps/admin` |
+| Dark and light themes | Done | persistent cookie + local storage, both apps |
+| Error, loading and empty states | Done | `error.tsx`, `loading.tsx`, `EmptyState` in both apps |
+| Placeholders labelled, no fabricated data | Done | `ModulePlaceholder` states what exists and what does not |
+
+## Security and engineering
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| No secrets committed | Done | secret scan job passes; only `.env.example` files |
+| Service-role key absent from clients | Done | scan covers web, admin and Android sources |
+| Dependency vulnerabilities | Done | `npm audit` reports 0 (was 2 critical, 2 high) |
+| CI runs on GitHub | Done | 5/5 checks green on PR #1 |
+| CI fails on a broken RLS assertion | Done | proven by deliberately breaking an assertion |
+| CI fails when a suite stops early | Done | end-marker check, proven the same way |
+| No automatic production deploy | Done | `deploy.yml` is manual and environment-gated |
+| Staff console indexed by search engines | Blocked (correctly) | `X-Robots-Tag: noindex` and `robots` metadata |
+
+## Credentials still needed from you
+
+1. A Supabase project (URL, publishable key) — then `supabase db push` and
+   `supabase functions deploy`.
+2. `ALLOWED_ORIGINS` secret listing the website and console origins.
+3. Optional: `AI_API_KEY`, Stripe keys, `NEXT_PUBLIC_SENTRY_DSN`.
+4. Vercel projects for the website and the console.
+5. A Flutter toolchain to build and test the Android app.
+
+## Next phase
+
+Academy delivery is the natural next step: the catalogue, outline and lesson viewer
+shipped from `main`, and the console's course authoring screen is the missing half.

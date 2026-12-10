@@ -63,7 +63,7 @@ scripts/db/run-tests.sh                                # 66 assertions + rollbac
 
 `ARCHITECTURE`, `DATABASE_SCHEMA`, `AUTHENTICATION`, `AUTHORIZATION`, `SECURITY`,
 `API_CONTRACTS`, `ENVIRONMENT_SETUP`, `DEVELOPMENT_SETUP`, `DEPLOYMENT`, `TESTING`,
-`STORAGE`, `REALTIME`, `ROADMAP` — all in `docs/`.
+`STORAGE`, `REALTIME`, `ROADMAP`, plus `IMPLEMENTATION_CHECKLIST` — all in `docs/`.
 
 ## Licence
 
