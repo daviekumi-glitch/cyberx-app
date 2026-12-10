@@ -7,11 +7,11 @@
 | Web unit and component tests | `npm test --workspace @cyberx/web` | 29 passing |
 | Web type check | `npm run typecheck --workspace @cyberx/web` | clean |
 | Web lint | `npm run lint --workspace @cyberx/web` | clean |
-| Web production build | `npm run build --workspace @cyberx/web` | 15 routes |
+| Web production build | `npm run build --workspace @cyberx/web` | 16 routes |
 | Flutter analyzer | `cd apps/android && flutter analyze` | clean |
 | Flutter tests | `cd apps/android && flutter test` | 14 passing |
 | Android debug APK | `flutter build apk --debug` | built: `app-debug.apk` (174 MB, debug) |
-| Edge Function tests | `cd supabase/functions && deno test --allow-env --allow-net tests/` | 21 passing |
+| Edge Function tests | `scripts/dev/deno-test.sh` (or `cd supabase/functions && deno test --allow-env --allow-net tests/`) | 24 passing |
 | Edge Function type check | `deno check <function>/index.ts` | clean for all 7 |
 | Database migrations | `scripts/db/run-tests.sh` | apply cleanly on Postgres 15 |
 | RLS and authorization | `scripts/db/run-tests.sh` | 52 assertions passing, 118 policies |

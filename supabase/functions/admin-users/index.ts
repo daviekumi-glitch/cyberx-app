@@ -7,8 +7,19 @@ import { parseJson } from "../_shared/validate.ts";
 import { recordAudit } from "../_shared/audit.ts";
 import { badRequest, conflict, forbidden, notFound } from "../_shared/errors.ts";
 import { enforceRateLimit } from "../_shared/rate-limit.ts";
+import {
+  indexProfiles,
+  indexRoles,
+  matchesSearch,
+  SEARCH_MAX_PAGES,
+  SEARCH_PAGE_SIZE,
+  toAdminUserRow,
+  type AuthAdminUser,
+  type ProfileRow,
+} from "./search.ts";
 
 const STAFF_ROLES = new Set(["moderator", "administrator", "super_administrator"]);
+
 
 Deno.serve(async (req) => {
   const env = readEnv();
@@ -34,65 +45,71 @@ Deno.serve(async (req) => {
         search: url.searchParams.get("search") ?? undefined,
       });
 
-      const page = Math.floor(query.offset / query.limit) + 1;
-      const { data: authUsers, error: authError } = await admin.auth.admin.listUsers({
-        page,
-        perPage: query.limit,
-      });
-      if (authError) throw authError;
+      // With a search term we scan the directory first, because the auth API has
+      // no text search: filtering a single page would only ever match users who
+      // happen to sit on that page. Without one we ask for exactly one page.
+      const search = query.search?.toLowerCase();
+      let candidates: AuthAdminUser[];
+      let total: number;
+      let searchTruncated = false;
 
-      const ids = authUsers.users.map((user) => user.id);
-      if (ids.length === 0) {
-        return jsonResponse({ items: [], total: authUsers.total ?? 0, limit: query.limit, offset: query.offset }, options);
+      if (search) {
+        const users: AuthAdminUser[] = [];
+        for (let page = 1; page <= SEARCH_MAX_PAGES; page += 1) {
+          const { data, error } = await admin.auth.admin.listUsers({ page, perPage: SEARCH_PAGE_SIZE });
+          if (error) throw error;
+          users.push(...(data.users as AuthAdminUser[]));
+          if (data.users.length < SEARCH_PAGE_SIZE) break;
+          if (page === SEARCH_MAX_PAGES) searchTruncated = true;
+        }
+        candidates = users;
+        total = users.length;
+      } else {
+        const page = Math.floor(query.offset / query.limit) + 1;
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: query.limit });
+        if (error) throw error;
+        candidates = data.users as AuthAdminUser[];
+        total = data.total ?? candidates.length;
       }
 
-      const { data: profiles, error: profileError } = await admin
+      if (candidates.length === 0) {
+        return jsonResponse(
+          { items: [], total, limit: query.limit, offset: query.offset, search_truncated: searchTruncated },
+          options,
+        );
+      }
+
+      const ids = candidates.map((user) => user.id);
+      const { data: profileRows, error: profileError } = await admin
         .from("profiles")
         .select("id, username, display_name, created_at, last_seen_at, deleted_at")
         .in("id", ids);
       if (profileError) throw profileError;
 
-      const { data: roles, error: roleError } = await admin
+      const { data: roleRows, error: roleError } = await admin
         .from("user_roles")
         .select("user_id, roles!inner(key)")
         .in("user_id", ids);
       if (roleError) throw roleError;
 
-      const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
-      const rolesById = new Map<string, string[]>();
-      for (const row of roles ?? []) {
-        const embedded = (row as unknown as { roles: { key: string } | { key: string }[] }).roles;
-        const keys = Array.isArray(embedded) ? embedded.map((role) => role.key) : [embedded.key];
-        rolesById.set(row.user_id, [...(rolesById.get(row.user_id) ?? []), ...keys]);
-      }
+      const profiles = indexProfiles(profileRows as ProfileRow[] | null);
+      const roles = indexRoles(
+        roleRows as Array<{ user_id: string; roles: { key: string } | { key: string }[] }> | null,
+      );
 
-      const items = authUsers.users
-        .filter((user) => {
-          if (!query.search) return true;
-          const needle = query.search.toLowerCase();
-          const profile = profileById.get(user.id);
-          return (
-            (user.email ?? "").toLowerCase().includes(needle) ||
-            (profile?.username ?? "").toLowerCase().includes(needle) ||
-            (profile?.display_name ?? "").toLowerCase().includes(needle)
-          );
-        })
-        .map((user) => {
-          const profile = profileById.get(user.id);
-          return {
-            id: user.id,
-            username: profile?.username ?? "",
-            display_name: profile?.display_name ?? "",
-            email: user.email ?? null,
-            roles: rolesById.get(user.id) ?? [],
-            created_at: profile?.created_at ?? user.created_at,
-            last_seen_at: profile?.last_seen_at ?? null,
-            deactivated_at: profile?.deleted_at ?? null,
-          };
-        });
+      const matched = search ? candidates.filter((user) => matchesSearch(user, search, profiles)) : candidates;
+      const pageItems = search
+        ? matched.slice(query.offset, query.offset + query.limit)
+        : matched;
 
       return jsonResponse(
-        { items, total: authUsers.total ?? items.length, limit: query.limit, offset: query.offset },
+        {
+          items: pageItems.map((user) => toAdminUserRow(user, profiles, roles)),
+          total: search ? matched.length : total,
+          limit: query.limit,
+          offset: query.offset,
+          search_truncated: searchTruncated,
+        },
         options,
       );
     }

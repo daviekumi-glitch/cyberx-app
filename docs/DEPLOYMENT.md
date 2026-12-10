@@ -9,8 +9,15 @@
 
 ## Backend
 
+The live project for this repository is **`CyberX`**, ref **`hqtzuyockfzbfiwaqhab`**
+(region `eu-west-1`, Postgres 17.12). Its schema was applied through the Supabase
+connector during the foundation phase, so `list_migrations` shows 17 entries whose
+versions differ from the filenames in `supabase/migrations/`. The SQL is identical;
+only the recorded timestamps differ. From now on use the CLI path below so the
+history stays in step with the files.
+
 ```bash
-supabase link --project-ref <ref>
+supabase link --project-ref hqtzuyockfzbfiwaqhab
 supabase db push
 supabase secrets set ALLOWED_ORIGINS="https://<web>,https://<admin>" ...
 supabase functions deploy me account entitlements admin-users notifications ai-gateway
@@ -19,6 +26,17 @@ supabase functions deploy payment-webhook --no-verify-jwt
 
 Migrations are forward-only. Take a backup or confirm PITR before pushing, and keep the
 inverse script for the change in the same pull request.
+
+If you cannot use the CLI on a machine (no route to the database port), the functions
+can also be deployed through the bundled single-file builds:
+
+```bash
+scripts/dev/build-functions.sh          # writes supabase/functions/.dist/*.js
+```
+
+Each `.dist/<fn>.js` is a self-contained `Deno.serve` handler with `npm:` specifiers
+left for the runtime to resolve. Deploy `payment-webhook` with JWT verification off;
+the other six keep it on.
 
 ## Website (Vercel)
 

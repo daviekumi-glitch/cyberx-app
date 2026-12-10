@@ -29,8 +29,8 @@ Legend: **Done** verified here · **Blocked** needs a human or an external crede
 | Rollback works | Done | 0 tables, 0 enums after rollback |
 | Rate limiting | Done | `public.consume_rate_limit`, service-role only |
 | Edge Functions typecheck and test | Done | 7 functions, 21 tests |
-| Migrations applied to a hosted project | **Blocked** | no CyberX Supabase project exists for this account |
-| Edge Functions deployed | **Blocked** | depends on the project |
+| Migrations applied to a hosted project | Done | 17 migrations on `hqtzuyockfzbfiwaqhab` (eu-west-1, Postgres 17.12); 54 tables, 118 policies, RLS on every table |
+| Edge Functions deployed | Done | all 7 `ACTIVE`; `payment-webhook` is the only one with `verify_jwt` off |
 
 ## Authentication and authorization
 
@@ -69,16 +69,42 @@ Legend: **Done** verified here · **Blocked** needs a human or an external crede
 | No automatic production deploy | Done | `deploy.yml` is manual and environment-gated |
 | Staff console indexed by search engines | Blocked (correctly) | `X-Robots-Tag: noindex` and `robots` metadata |
 
+## Hosted backend
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Supabase project | Live | `CyberX` / `hqtzuyockfzbfiwaqhab`, `eu-west-1`, free plan, all services healthy |
+| Migration history | 17 applied | extensions → identity → domain schemas → RLS → storage → realtime → reference data → auth hooks → rate limits → academy surfaces → hardening |
+| Schema | Live | 54 tables, 118 policies, RLS enabled on all 54 |
+| Extensions | Live | `pgcrypto`, `citext`, `vector` 0.8.2 in schema `extensions` |
+| Storage | Live | 6 buckets, 17 object policies |
+| Realtime | Live | 8 tables published |
+| Reference data | Live | 7 roles, 20 permissions, 47 role grants, 3 plans, 6 flags, 4 settings |
+| Edge Functions | Live | 7 `ACTIVE`, bundled single-file builds of the reviewed TypeScript sources |
+| Auth | Configured | email/password on, TOTP MFA on, `mfa_allow_low_aal` off, refresh rotation on, localhost redirects allow-listed |
+| Signup trigger | Verified | a test signup produced profile + settings + notification prefs + `member` role |
+| Live authorization | Verified | `anon` reads 0 rows everywhere except 3 public settings; cross-user post/notification isolation holds |
+
 ## Credentials still needed from you
 
-1. A Supabase project (URL, publishable key) — then `supabase db push` and
-   `supabase functions deploy`.
-2. `ALLOWED_ORIGINS` secret listing the website and console origins.
-3. Optional: `AI_API_KEY`, Stripe keys, `NEXT_PUBLIC_SENTRY_DSN`.
-4. Vercel projects for the website and the console.
-5. A Flutter toolchain to build and test the Android app.
+1. `ALLOWED_ORIGINS` currently lists only `http://localhost:3000,3001`. Add the
+   production website and console origins once the Vercel projects exist, and add
+   the same origins to the auth redirect allow-list.
+2. Optional: `AI_API_KEY` (AI gateway returns 503 until set), `STRIPE_SECRET_KEY`
+   and `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_SENTRY_DSN`.
+3. Vercel projects for the website and the console (env vars are in
+   `docs/DEPLOYMENT.md`; the publishable key is safe to expose, the secret key is not).
+4. A Flutter toolchain to build and test the Android app.
+5. Real values for `.env.local` are already written locally for both Next.js apps
+   and are gitignored; Vercel still needs them set in project settings.
 
 ## Next phase
 
 Academy delivery is the natural next step: the catalogue, outline and lesson viewer
 shipped from `main`, and the console's course authoring screen is the missing half.
+
+Because the backend is now live, the first job of the next phase is to exercise the
+paths that only exist at runtime: a real signup and email confirmation, a staff
+account enrolling TOTP and hitting `admin-users`, and a Stripe test-mode checkout
+reaching `payment-webhook`. Those cannot be proven from the sandbox, which has no
+route to the hosted project.

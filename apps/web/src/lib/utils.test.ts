@@ -25,6 +25,15 @@ describe("safeNextPath", () => {
     expect(safeNextPath("//evil.example")).toBe("/dashboard");
     expect(safeNextPath(null)).toBe("/dashboard");
   });
+
+  it("rejects backslash and control-character smuggling", () => {
+    // Browsers normalise these to a host, so they must not survive as paths.
+    expect(safeNextPath("/\\evil.example")).toBe("/dashboard");
+    expect(safeNextPath("/\t/evil.example")).toBe("/dashboard");
+    expect(safeNextPath("/\n/evil.example")).toBe("/dashboard");
+    expect(safeNextPath("/\u0000evil")).toBe("/dashboard");
+    expect(safeNextPath("/ /evil.example")).toBe("/dashboard");
+  });
 });
 
 describe("formatDate", () => {
