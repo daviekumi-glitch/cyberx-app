@@ -40,6 +40,26 @@ query() {
   fi
 }
 
+# Runs one suite and fails the whole script if psql aborts. The old version piped
+# psql into grep, which hid mid-suite errors: a broken assertion looked like a pass.
+run_suite() {
+  local file="$1" label="$2" out
+  if [ -n "${PGHOST:-}" ]; then
+    out=$(psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$file" 2>&1) || {
+      echo "$out" | grep -E "PASS|FAIL|ERROR" || true
+      echo "==> $label FAILED"
+      exit 1
+    }
+  else
+    out=$(su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $file" 2>&1) || {
+      echo "$out" | grep -E "PASS|FAIL|ERROR" || true
+      echo "==> $label FAILED"
+      exit 1
+    }
+  fi
+  echo "$out" | grep -E "PASS|FAIL|SUITE" || true
+}
+
 echo "==> recreating database $DB"
 recreate
 
@@ -61,11 +81,10 @@ echo "==> fixtures"
 run_file "$ROOT/scripts/db/fixtures.sql"
 
 echo "==> authorization suite"
-if [ -n "${PGHOST:-}" ]; then
-  psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/scripts/db/test-rls.sql" 2>&1 | grep -E "PASS|FAIL|SUITE" || true
-else
-  su postgres -c "psql -v ON_ERROR_STOP=1 -q -d $DB -f $ROOT/scripts/db/test-rls.sql" 2>&1 | grep -E "PASS|FAIL|SUITE" || true
-fi
+run_suite "$ROOT/scripts/db/test-rls.sql" "authorization suite"
+
+echo "==> academy suite"
+run_suite "$ROOT/scripts/db/test-academy.sql" "academy suite"
 
 echo "==> policies installed: $(query "select count(*) from pg_policies where schemaname='public'")"
 echo "==> tables: $(query "select count(*) from pg_tables where schemaname='public'")"

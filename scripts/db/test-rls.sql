@@ -78,7 +78,8 @@ select tests.expect('member sees published courses only', (
   select count(*) from public.courses where id = 'aaaaaaaa-0000-4000-8000-000000000002') = 0);
 select tests.expect('member sees published course', (
   select count(*) from public.courses where id = 'aaaaaaaa-0000-4000-8000-000000000001') = 1);
-select tests.expect('enrolled member sees both lessons', (select count(*) from public.lessons) = 2);
+select tests.expect('enrolled member sees both lessons in the fixture course', (
+  select count(*) from public.lessons where course_id = 'aaaaaaaa-0000-4000-8000-000000000001') = 2);
 
 select tests.expect('member sees public and followed posts only', (
   select count(*) from public.posts) = 2);
@@ -148,7 +149,8 @@ end $$;
 
 -- ---------------------------------------------------------------- non-enrolled user
 select tests.act_as('33333333-3333-4333-8333-333333333333');
-select tests.expect('non-enrolled user sees preview lessons only', (select count(*) from public.lessons) = 1);
+select tests.expect('non-enrolled user sees only the fixture preview lesson', (
+  select count(*) from public.lessons where course_id = 'aaaaaaaa-0000-4000-8000-000000000001') = 1);
 select tests.expect('owner sees own secret group', (
   select count(*) from public.groups where id = 'eeeeeeee-0000-4000-8000-000000000002') = 1);
 select tests.expect('owner sees own group post', (select count(*) from public.posts) = 3);

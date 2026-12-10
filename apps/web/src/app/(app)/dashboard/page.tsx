@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { formatDate, pluralise } from "@/lib/utils";
@@ -58,7 +59,13 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <p className="text-xs text-content-muted">
-              {courses.length === 0 ? "Enrol in your first course to begin." : pluralise(courses.length, "course") + " in progress."}
+              {courses.length === 0 ? (
+                <Link href="/academy" className="text-primary hover:underline">
+                  Browse the academy to begin.
+                </Link>
+              ) : (
+                pluralise(courses.length, "course") + " in progress."
+              )}
             </p>
           </CardContent>
         </Card>
@@ -92,7 +99,12 @@ export default async function DashboardPage() {
             {courses.length === 0 ? (
               <EmptyState
                 title="No courses yet"
-                description="The academy catalogue is opening soon. Your enrolment will appear here as soon as you join a course."
+                description="Browse the academy and enrol in your first course. Your progress appears here."
+                action={
+                  <Link href="/academy">
+                    <Button size="sm">Browse courses</Button>
+                  </Link>
+                }
               />
             ) : (
               courses.map((row) => {
@@ -100,7 +112,9 @@ export default async function DashboardPage() {
                 return (
                   <div key={row.id}>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-medium text-content">{course.title}</p>
+                      <Link href={`/academy/${course.slug}`} className="text-sm font-medium text-content hover:text-primary">
+                        {course.title}
+                      </Link>
                       <Badge tone={row.status === "completed" ? "primary" : "neutral"}>{row.progress_percent}%</Badge>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-raised">

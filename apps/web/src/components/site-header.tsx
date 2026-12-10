@@ -4,8 +4,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
+  { href: "/academy", label: "Courses" },
   { href: "/#platform", label: "Platform" },
-  { href: "/#academy", label: "Academy" },
   { href: "/#community", label: "Community" },
   { href: "/#security", label: "Security" },
 ];
