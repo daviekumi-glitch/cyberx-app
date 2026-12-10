@@ -52,6 +52,11 @@ the AAB to the internal track, promote to closed testing, then production.
 
 ## GitHub Actions
 
+The workflow files are committed under `ci/github-workflows/` because the GitHub
+connection that created this repository lacks the `workflow` scope. Move them to
+`.github/workflows/` with a suitably scoped token to activate them; `ci/README.md` has
+the exact commands.
+
 | Workflow | Repository | Trigger | Does |
 | --- | --- | --- | --- |
 | `web-ci.yml` | cyberx-app | push, PR | install, lint, typecheck, test, build, contract check |
