@@ -15,7 +15,7 @@ Legend: **Done** verified here · **Blocked** needs a human or an external crede
 | Staff console exists as its own deployment | Done | `apps/admin`, 11 routes, port 3001, separate build target |
 | Android application exists | Done (review only) | `apps/android`, 14 tests unchanged; no Flutter toolchain here |
 | All three use the same Supabase project | Done | one `NEXT_PUBLIC_SUPABASE_URL`; no second project referenced |
-| Independent deployment for the console | Done | `npm run build:admin`; separate Vercel project instructions in `docs/DEPLOYMENT.md` |
+| Independent deployment for the console | Done | `cyberx-admin` Vercel project on root `apps/admin`; see `docs/DEPLOYMENT.md` |
 
 ## Backend
 
@@ -81,30 +81,40 @@ Legend: **Done** verified here · **Blocked** needs a human or an external crede
 | Realtime | Live | 8 tables published |
 | Reference data | Live | 7 roles, 20 permissions, 47 role grants, 3 plans, 6 flags, 4 settings |
 | Edge Functions | Live | 7 `ACTIVE`, bundled single-file builds of the reviewed TypeScript sources |
-| Auth | Configured | email/password on, TOTP MFA on, `mfa_allow_low_aal` off, refresh rotation on, localhost redirects allow-listed |
+| Auth | Configured | email/password on, TOTP MFA on, `mfa_allow_low_aal` off, refresh rotation on, site URL `https://cyberx-web-six.vercel.app`, Vercel + localhost redirects allow-listed |
 | Signup trigger | Verified | a test signup produced profile + settings + notification prefs + `member` role |
 | Live authorization | Verified | `anon` reads 0 rows everywhere except 3 public settings; cross-user post/notification isolation holds |
 
+## Hosted frontends
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Website on Vercel | Live | `cyberx-web` → <https://cyberx-web-six.vercel.app>, Next.js preset, root `apps/web`, build READY, landing page renders |
+| Staff console on Vercel | Live | `cyberx-admin` → <https://cyberx-admin.vercel.app>, root `apps/admin`, build READY, `/login` renders the staff gate |
+| Frontend env vars | Set | anon/publishable key only; `NEXT_PUBLIC_SITE_URL` points at the production website so confirmation and reset links are not `localhost` |
+| Edge Function CORS | Set | `ALLOWED_ORIGINS` lists the production website, the console, both project hosts and localhost |
+| Auto-deploy on push | **Off** | both projects were created with `createDeployments: disabled`; deploy with `vercel deploy` or re-link the repo in project settings |
+
 ## Credentials still needed from you
 
-1. `ALLOWED_ORIGINS` currently lists only `http://localhost:3000,3001`. Add the
-   production website and console origins once the Vercel projects exist, and add
-   the same origins to the auth redirect allow-list.
-2. Optional: `AI_API_KEY` (AI gateway returns 503 until set), `STRIPE_SECRET_KEY`
+1. Optional: `AI_API_KEY` (AI gateway returns 503 until set), `STRIPE_SECRET_KEY`
    and `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_SENTRY_DSN`.
-3. Vercel projects for the website and the console (env vars are in
-   `docs/DEPLOYMENT.md`; the publishable key is safe to expose, the secret key is not).
-4. A Flutter toolchain to build and test the Android app.
-5. Real values for `.env.local` are already written locally for both Next.js apps
-   and are gitignored; Vercel still needs them set in project settings.
+2. GitHub Actions billing — every job fails to start ("recent account payments have
+   failed or your spending limit needs to be increased"), so CI has not run on this
+   branch. The workflows parse and the suites pass locally.
+3. A Flutter toolchain to build and test the Android app.
+4. Custom domains, once chosen: repoint `NEXT_PUBLIC_SITE_URL`, the Supabase site URL
+   and redirect allow-list, and `ALLOWED_ORIGINS` together. Changing the site URL
+   alone is not enough, and it needs a rebuild because it is inlined at build time.
 
 ## Next phase
 
 Academy delivery is the natural next step: the catalogue, outline and lesson viewer
 shipped from `main`, and the console's course authoring screen is the missing half.
 
-Because the backend is now live, the first job of the next phase is to exercise the
-paths that only exist at runtime: a real signup and email confirmation, a staff
-account enrolling TOTP and hitting `admin-users`, and a Stripe test-mode checkout
-reaching `payment-webhook`. Those cannot be proven from the sandbox, which has no
-route to the hosted project.
+Because the backend is now live and both frontends are publicly deployed, the first
+job of the next phase is to exercise the paths that only exist at runtime: a real
+signup and email confirmation, a staff account enrolling TOTP and hitting
+`admin-users`, and a Stripe test-mode checkout reaching `payment-webhook`. The
+sandbox still has no route to the hosted project (no `/functions/v1/*` access), so
+these have to be driven from a real browser against the deployed URLs.
