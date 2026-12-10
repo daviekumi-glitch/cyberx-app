@@ -66,5 +66,6 @@ jobs:
           done
 
       - name: Unit tests
-        working-directory: supabase/functions
-        run: deno test --allow-env --allow-net tests/
+        # The wrapper falls back to the vendored assert stand-in when jsr.io is
+        # unreachable, so a network restriction cannot silently skip the suite.
+        run: scripts/dev/deno-test.sh

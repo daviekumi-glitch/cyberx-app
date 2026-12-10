@@ -9,8 +9,15 @@
 
 ## Backend
 
+The live project for this repository is **`CyberX`**, ref **`hqtzuyockfzbfiwaqhab`**
+(region `eu-west-1`, Postgres 17.12). Its schema was applied through the Supabase
+connector during the foundation phase, so `list_migrations` shows 17 entries whose
+versions differ from the filenames in `supabase/migrations/`. The SQL is identical;
+only the recorded timestamps differ. From now on use the CLI path below so the
+history stays in step with the files.
+
 ```bash
-supabase link --project-ref <ref>
+supabase link --project-ref hqtzuyockfzbfiwaqhab
 supabase db push
 supabase secrets set ALLOWED_ORIGINS="https://<web>,https://<admin>" ...
 supabase functions deploy me account entitlements admin-users notifications ai-gateway
@@ -20,25 +27,48 @@ supabase functions deploy payment-webhook --no-verify-jwt
 Migrations are forward-only. Take a backup or confirm PITR before pushing, and keep the
 inverse script for the change in the same pull request.
 
+If you cannot use the CLI on a machine (no route to the database port), the functions
+can also be deployed through the bundled single-file builds:
+
+```bash
+scripts/dev/build-functions.sh          # writes supabase/functions/.dist/*.js
+```
+
+Each `.dist/<fn>.js` is a self-contained `Deno.serve` handler with `npm:` specifiers
+left for the runtime to resolve. Deploy `payment-webhook` with JWT verification off;
+the other six keep it on.
+
 ## Website (Vercel)
 
-- Root directory: repository root.
+Live on project `cyberx-web` (`prj_tOWD3EGpstY1aiXYhtXKTw3k2ke6`), team
+`daviekumi-4004s-projects`:
+
+- Root directory: `apps/web`.
+- Framework preset: Next.js. Output: `.next` (left to the preset).
+- Install command: `npm ci` — resolves the root `package-lock.json` for the whole
+  workspace, so it must stay run from the repository root, which Vercel does
+  automatically when the root directory is a workspace package.
 - Build command: `npm run build --workspace @cyberx/web`.
-- Output: `.next` (handled by the Vercel Next.js preset).
 - Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
   `NEXT_PUBLIC_SITE_URL`.
-- Domain: point `cyberx.example` at the deployment, then add
-  `https://cyberx.example/auth/callback` to Supabase redirect URLs.
+- Production URL: <https://cyberx-web-six.vercel.app>.
+- Domain: point `cyberx.example` at the deployment, then update both
+  `NEXT_PUBLIC_SITE_URL` and the Supabase redirect URLs — `NEXT_PUBLIC_SITE_URL`
+  is baked in at build time and produces the signup-confirmation and
+  password-reset links, so a stale value sends real users to `localhost`.
 
 ## Admin (separate host)
 
-- `apps/admin` deploys independently of the website, for example to `admin.cyberx.example`.
-  Create a second Vercel project on the same repository:
-  - Root directory: repository root.
-  - Build command: `npm run build:admin`; start: `npm run start --workspace @cyberx/admin`.
-  - Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-    `NEXT_PUBLIC_SITE_URL`.
-  - Never set a service-role key here.
+`apps/admin` deploys independently, on project `cyberx-admin`
+(`prj_tEcmXLNgMZvg9lrKqAfuGvR1ipdE`):
+
+- Root directory: `apps/admin`; install command `npm ci`; framework preset Next.js.
+- Build command: `npm run build --workspace @cyberx/admin`.
+- Start: `npm run start --workspace @cyberx/admin` (port 3001) if running outside Vercel.
+- Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+  `NEXT_PUBLIC_SITE_URL` (the *public site* URL, not the console's own).
+- Production URL: <https://cyberx-admin.vercel.app>.
+- Never set a service-role key here.
 - Protect the host with an allow-list or SSO if your infrastructure supports it; the app
   already requires staff + MFA.
 - Add the admin origin to `ALLOWED_ORIGINS` so Edge Functions accept its calls.
